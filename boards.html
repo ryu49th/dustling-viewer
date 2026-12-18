@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dustling · PCB inspector</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b23;color:#eff7fa;font:15px/1.5 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:24px clamp(14px,4vw,56px)}a{color:#93ebcd;text-underline-offset:4px}header,.tools,nav,.foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.foot{justify-content:space-between}header{margin-bottom:26px}header strong{letter-spacing:.12em;font-size:13px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3.2vw,42px);letter-spacing:-.04em}h2{font-size:23px;margin:5px 0}button,select,nav a{font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px 13px;color:inherit;background:#243642;border:1px solid #38505f;border-radius:9px;transition:background .16s;text-decoration:none}button:hover,nav a:hover{background:#38505f}button[aria-pressed=true],nav a.active{background:#92ebc8;color:#122c28;border-color:transparent}button:focus-visible,select:focus-visible{outline:2px solid #f6c66a}#spec,small,p,.foot{color:#afc5d0}section{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:16px;margin:19px 0}article,aside{border:1px solid #314553;background:#172730;border-radius:18px;overflow:hidden}.tools,.foot{padding:14px}.tools{border-bottom:1px solid #314553}.foot{font-size:13px;border-top:1px solid #314553}#stage{position:relative;height:clamp(390px,57vh,710px);background-color:#12202a;background-image:radial-gradient(#304451 .85px,transparent .95px);background-size:19px 19px}canvas{display:block;touch-action:none;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}aside{padding:22px;max-height:calc(clamp(390px,57vh,710px) + 132px);overflow:auto}label,b{font-size:11px;color:#92ebc8;font-weight:750;letter-spacing:.11em;text-transform:uppercase}select{display:block;width:100%;margin:7px 0 18px}#desc{font-size:14px}#size{display:block;margin:12px 0 20px;font:13px ui-monospace,monospace}table{width:100%;border-collapse:collapse;font-size:13px;margin:9px 0 13px}td,th{padding:6px 5px;border-bottom:1px solid #314553;text-align:left}th{color:#afc5d0}td:last-child{color:#ffda91;font-family:ui-monospace,monospace}.tag{pointer-events:none;position:absolute;transform:translate(-50%,-50%);font:600 11px ui-monospace,monospace;border:1px solid #688886;border-radius:5px;color:white;background:#0e1924e8;padding:3px 6px;white-space:nowrap}.tag.active{color:#0c1f25;background:#ffda91;border-color:#ffda91}.note{font-size:13px;max-width:900px}#status{margin-left:auto}#links a{display:inline-block;font-size:13px;margin:0 10px 6px 0}#links{margin:12px 0}#desc,#pins{overflow-wrap:anywhere}
+@media(max-width:850px){section{grid-template-columns:1fr}aside{max-height:none}#stage{height:clamp(290px,70vw,480px)}main{padding-top:15px}.tools{gap:5px;padding:10px}button,nav a{padding:7px 9px;font-size:13px}.tag{font-size:9px;padding:2px 3px}#status{display:none}header{margin-bottom:15px}}
+</style>
+<main>
+<header><strong>DUSTLING &nbsp; / &nbsp; MG90S</strong><a href="index.html">← Robot assembly</a></header>
+<nav><a href="#main" id="main">Main board</a><a href="#head" id="head">Head board</a></nav>
+<h1 id="title">Loading boards…</h1><p id="spec"></p>
+<section>
+<article><div class="tools">
+<button id="front">Front</button><button id="back">Back</button><button id="tags" aria-pressed="true">Labels</button>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button>
+<small id="status"></small></div>
+<div id="stage"><canvas id="pcb" aria-label="Interactive PCB. Select a part below or click the model."></canvas></div>
+<div class="foot"><span>Drag to rotate · Scroll to zoom · Pick a component</span></div></article>
+<aside><label for="parts">Component inspector</label><select id="parts"></select>
+<b id="side"></b><h2 id="ref"></h2><p id="desc"></p><small id="size"></small><div id="links"></div><div id="pins"></div>
+</aside>
+</section>
+<p class="note">Mechanical concept in millimetres. Packages, contacts and microphone opening are estimates within the assembly clearances. Pin tables follow the proposed wiring model. Copper routing, antenna clearance, power capacity and footprints still need engineering review.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const el=id=>document.getElementById(id), cv=el('pcb'), stage=el('stage');
+const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,300);
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
+scene.add(new THREE.HemisphereLight(0xffffff,0xc5d8ec,.84));
+const keyLight=new THREE.DirectionalLight(0xffffff,.67);scene.add(keyLight);
+let data,buffer,items=[],selected,board,distance,theta,phi,labels=true,scale=1,drag;
+const v=(...xyz)=>new THREE.Vector3(...xyz);
+function front(item){return item.ref==='PCB'||item.bounds[2][0]>=0}
+function face(reverse){theta=reverse?Math.PI:0;phi=-.24;scale=1}
+function draw(){
+ if(!board)return;
+ const w=stage.clientWidth,h=stage.clientHeight,ratio=w/h;
+ const half=Math.max(distance/ratio,board.name==='Main board'?19:17)/scale;
+ Object.assign(camera,{left:-half*ratio,right:half*ratio,top:half,bottom:-half});
+ camera.updateProjectionMatrix();
+ camera.position.set(100*Math.sin(theta)*Math.cos(phi),100*Math.sin(phi),100*Math.cos(theta)*Math.cos(phi));
+ camera.lookAt(0,0,0);camera.updateMatrixWorld();keyLight.position.copy(camera.position).add(v(-25,35,0));
+ const reverse=camera.position.z<0;
+ for(const id of ['front','back'])el(id).setAttribute('aria-pressed',(id==='back')===reverse);
+ const used=[];
+ for(const a of [...items].sort((a,b)=>(b===selected)-(a===selected))){
+   const pt=a.anchor.clone().project(camera),x=w*(1+pt.x)/2,y=h*(1-pt.y)/2;
+   const width=a.tag.textContent.length*(w<550?5.5:6.7)+14;
+   a.tag.hidden=!labels||a.ref==='PCB'||front(a)===reverse||Math.abs(camera.position.z)<13||x<width/2||x>w-width/2||y<12||y>h-12||
+     used.some(([u,t,r])=>Math.abs(y-t)<24&&Math.abs(x-u)<(r+width)/2+3);
+   if(!a.tag.hidden){used.push([x,y,width]);a.tag.style.left=x+'px';a.tag.style.top=y+'px'}
+ }
+ renderer.render(scene,camera)
+}
+function pick(a,flip=true){
+ selected=a;el('parts').value=a.ref;
+ if(flip&&a.ref!=='PCB')face(!front(a));
+ for(const x of items){
+   x.mesh.material.emissive.setHex(x===a&&a.ref!=='PCB'?0x663800:0);
+   x.tag.classList.toggle('active',x===a)
+ }
+ const isSocket=a.ref.startsWith('J_');
+ el('side').textContent=a.ref==='PCB'?'Substrate':(front(a)?'Front':'Back')+' · '+(isSocket?'Connector':'Component');
+ el('ref').textContent=a.ref;el('desc').textContent=a.desc;
+ el('size').textContent=a.bounds.map(([u,t])=>+(t-u).toFixed(2)).join(' × ')+' mm';
+ el('pins').replaceChildren();el('links').replaceChildren();
+ if(a.pins.length){
+  const title=document.createElement('b');title.textContent=isSocket?'Connector order':'Logical signals';el('pins').append(title);
+  const table=document.createElement('table');
+  const lines=[[...(isSocket?['#']:[]),'Signal','Net'],...a.pins.map((p,i)=>[...(isSocket?[i+1]:[]),...p])];
+  lines.forEach((row,i)=>{const tr=table.insertRow();row.forEach(val=>{const cell=document.createElement(i?'td':'th');cell.textContent=val;tr.append(cell)})});
+  el('pins').append(table);
+  const hint=document.createElement('small');hint.textContent=isSocket?'Order follows the board model. Verify the physical pin-one mark before wiring.':'This list describes functions, not physical package pin numbers.';el('pins').append(hint);
+ }else{
+  const note=document.createElement('p');note.textContent='Choose a connector to inspect its pin order, or select a component to see its role and signals.';el('pins').append(note);
+ }
+ const partner={J_HEAD:'#head/J_FFC',J_FFC:'#main/J_HEAD'}[a.ref];
+ if(partner){const link=document.createElement('a');link.href=partner;link.textContent='Inspect other end of ribbon →';el('links').append(link)}
+ draw()
+}
+function load(){
+ const [id,ref]=location.hash.slice(1).split('/');
+ const head=id==='head';board=data.parts.find(p=>p.name===(head?'Head board':'Main board'));
+ el('title').textContent=board.name;el('spec').textContent=head?'28 × 24 × 1 mm   /   Eye displays and audio':'44 × 24 × 1.6 mm   /   Control, servo outputs and power';
+ el('head').classList.toggle('active',head);el('main').classList.toggle('active',!head);
+ distance=head?18:27;
+ items.forEach(a=>{scene.remove(a.mesh);a.mesh.geometry.dispose();a.mesh.material.dispose();a.tag.remove()});
+ el('parts').replaceChildren();
+ const p=board,xyz=new Int16Array(buffer,p.op,3*p.nv),rgb=new Uint8Array(buffer,p.oc,3*p.nv);
+ const pos=new Float32Array(xyz.length),colors=new Float32Array(xyz.length);
+ for(let i=0;i<xyz.length;i+=3){
+   const local=p.board.axes.map(axis=>axis.reduce((s,b,j)=>s+b*(xyz[i+j]/100-p.board.origin[j]),0));
+   pos.set(local,i);for(let j=0;j<3;j++)colors[i+j]=(rgb[i+j]/255)**2.2
+ }
+ const indices=p.i32?new Uint32Array(buffer,p.oi,p.ni):new Uint16Array(buffer,p.oi,p.ni);
+ items=p.board.components.map(a=>{
+   const geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+   geo.setIndex(new THREE.BufferAttribute(indices.slice(a.first*3,(a.first+a.count)*3),1));geo.computeVertexNormals();
+   const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.63}));scene.add(mesh);
+   const tag=document.createElement('div');tag.className='tag';tag.textContent=a.ref.replace(' module','');stage.append(tag);
+   const anchor=v(...a.bounds.map(([u,t])=>(u+t)/2));anchor.z=a.bounds[2][front(a)?1:0];
+   el('parts').add(new Option(a.ref+'  ·  '+(a.ref==='PCB'?'Outline':front(a)?'Front':'Back'),a.ref));
+   return {...a,tag,anchor,mesh}
+ });
+ el('status').textContent=items.length-1+' parts & connectors';face(false);
+ pick(items.find(a=>a.ref===decodeURIComponent(ref||''))||items[0]);document.body.dataset.ready='true'
+}
+function zoom(f){scale=Math.min(4,Math.max(.65,scale*f));draw()}
+el('parts').onchange=e=>pick(items.find(a=>a.ref===e.target.value));
+el('front').onclick=()=>{face(false);pick(items[0])};el('back').onclick=()=>{face(true);pick(items[0])};
+el('reset').onclick=el('front').onclick;el('tags').onclick=()=>{labels=!labels;el('tags').setAttribute('aria-pressed',labels);draw()};
+el('plus').onclick=()=>zoom(1.2);el('minus').onclick=()=>zoom(1/1.2);
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,t:theta,p:phi}};
+cv.onpointermove=e=>{if(!drag)return;theta=drag.t-(e.clientX-drag.x)*.012;phi=Math.max(-1.5,Math.min(1.5,drag.p+(e.clientY-drag.y)*.009));draw()};
+cv.onpointercancel=()=>drag=null;
+cv.onpointerup=e=>{
+ if(!drag)return;const click=Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5;drag=null;if(!click)return;
+ const rect=cv.getBoundingClientRect(),ray=new THREE.Raycaster();
+ ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
+ const hit=ray.intersectObjects(items.map(a=>a.mesh))[0];if(hit)pick(items.find(a=>a.mesh===hit.object),false)
+};
+new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight,false);draw()}).observe(stage);
+Promise.all([fetch('cad.json').then(r=>r.json()),fetch('cad.b64.txt').then(r=>r.text())]).then(([cad,raw])=>{
+ data=cad;buffer=Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer;load();window.addEventListener('hashchange',load)
+}).catch(e=>{el('title').textContent='Could not load board data';console.error(e)});
+</script></html>

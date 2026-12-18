@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dustling MG90S mechanical CAD</title>
+<meta name="claude:search" content="Interactive 3D mechanical CAD of Dustling MG90S, a 20 cm walking plush robot on 10 TowerPro MG90S servos, with a double-parallelogram linkage from each hip to its foot in place of ankle servos and every screw, nut, bushing and cable modelled. Turn the model, make it walk, turn, sit, wave or hug, explode the assembly, cut it in half, move each joint with a slider, follow any cable and tap any part to see what it is. Lists what changed from the 12-servo design, the linkage check, the collision and cable checks for every motion, MuJoCo physics at 6 V and 4.8 V and the parts list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140b12);--ink:light-dark(#1d1320,#fbeaf3);--mute:light-dark(#6c5866,#cdb2c2);
+--pink:light-dark(#ff9fc8,#5e1f45);--pink2:light-dark(#ffe3ef,#2b1222);--line:light-dark(#f3c4d9,#4d2742);
+--blue:light-dark(#1f4fff,#93a9ff);--red:light-dark(#d4163a,#ff7088);--btn:light-dark(#ffffff,#24121d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.big{font-family:Fredoka,Nunito,system-ui,sans-serif}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:600;margin:0}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;font-weight:600;margin:0 0 .45em}
+h3{font-size:17px;line-height:1.2;font-weight:600;margin:0 0 .55em}
+p{margin:0 0 .8em;max-width:70ch}
+a{color:var(--blue)}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--pink)}
+.lede{font-size:17px;margin:.6em 0 0;max-width:64ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.view{position:relative;height:min(76vh,720px);min-height:420px;background:var(--pink2);border-radius:20px;overflow:hidden}
+#cv{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.tag{position:absolute;top:12px;left:12px;background:var(--btn);border-radius:999px;padding:7px 14px;font-weight:700;font-size:15px}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;text-align:center;padding:16px}
+.cams{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+.hint{position:absolute;left:14px;bottom:16px;font-size:14px;margin:0;max-width:34%;opacity:.8}
+.panel{display:grid;gap:12px;max-height:min(76vh,720px);overflow:auto;padding-right:2px}
+.grp{background:var(--pink2);border-radius:20px;padding:14px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns+.btns{margin-top:6px}
+button{font:600 15px/1.1 Fredoka,Nunito,sans-serif;color:var(--ink);background:var(--btn);border:0;border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:grid;grid-template-columns:7.4em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);height:32px;margin:0}
+.jg{margin:.7em 0 .1em;font-weight:800;font-size:14px;color:var(--mute)}
+.jg:first-of-type{margin-top:0}
+#info b{display:block;font:600 19px/1.2 Fredoka,Nunito,sans-serif}
+#info .k{display:block;color:var(--mute);font-size:14px;margin:.15em 0 .45em}
+#info p{margin:0;font-size:15px}
+.note{font-size:14px;color:var(--mute)}
+.chg{display:grid;gap:0;border-top:2px solid var(--ink)}
+.chg>div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.6fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.big{font-size:clamp(20px,2.4vw,26px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.big s{color:var(--mute);font-weight:500;text-decoration-thickness:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px);align-items:start}
+.card{background:var(--pink2);border-radius:20px;padding:clamp(16px,2vw,24px)}
+.stat{display:flex;flex-wrap:wrap;gap:12px 28px;margin:.2em 0 .9em}
+.stat div{font-size:14px;color:var(--mute)}
+.stat .big{display:block;color:var(--ink);font-size:clamp(30px,4vw,44px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:700}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--mute)}.warn{color:var(--red);font-weight:700}
+ol,ul{margin:0;padding-left:1.3em}li{margin:.35em 0;max-width:72ch}
+.scroll{overflow-x:auto}
+code{font:600 .92em ui-monospace,Menlo,Consolas,monospace;background:var(--pink2);padding:0 .3em;border-radius:6px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.panel{max-height:none;overflow:visible}.view{height:62vh;min-height:360px}.hint{display:none}}
+@media(max-width:600px){table{font-size:13px}.chg>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chg>div p{grid-column:1/-1}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <h1>Dustling MG90S</h1><p>Interactive prototype · Simplified servo horns · <a href="servo-license.txt">Servo model credit and MIT license</a></p>
+  <p class="lede">Dustling uses ten MG90S servos and two linked parallelograms in each leg to keep the boots parallel to the hip brackets. Choose Chassis only and Exploded to inspect the four printed modules and eight mounting screws. The Parts to print section includes the chassis kit.</p>
+</div></header>
+
+<section class="band" aria-label="3D model"><div class="wrap stage">
+  <div class="view">
+    <canvas id="cv" aria-label="3D model of the Dustling MG90S mechanism"></canvas>
+    <div class="tag" id="tag">Loading</div>
+    <div class="load" id="load">Loading the parts…</div>
+    <p class="hint" id="hint">Drag to turn · scroll to zoom · tap a part</p>
+    <div class="cams" id="cams">
+      <button data-c="front">Front</button><button data-c="side">Side</button><button data-c="three">¾</button>
+      <button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button>
+    </div>
+  </div>
+  <aside class="panel">
+    <div class="grp">
+      <h3>Motion</h3>
+      <div class="btns" id="modes">
+        <button data-m="stand">Stand</button><button data-m="walk">Walk</button><button data-m="turnL">Turn left</button><button data-m="turnR">Turn right</button>
+        <button data-m="step">Step</button><button data-m="sit">Sit</button><button data-m="wave">Wave</button><button data-m="hug">Hug</button><button data-m="look">Look</button>
+      </div>
+    </div>
+    <div class="grp">
+      <h3>View</h3>
+      <div class="btns" id="exp"><button data-e="0" aria-pressed="true">Assembled</button><button data-e="1">Exploded</button></div>
+      <div class="btns" id="shell"><button data-s="ghost" aria-pressed="true">See-through shells</button><button data-s="solid">Solid shells</button><button data-s="off">No shells</button></div>
+      <div class="btns"><button id="cut" aria-pressed="false">Cut in half</button><button id="frameOnly" aria-pressed="false">Chassis only</button><button id="nodOnly" aria-pressed="false">Head nod</button></div>
+    </div>
+    <div class="grp"><h3>Inspect electronics</h3>
+      <a href="boards.html#main">Main board</a> · <a href="boards.html#head">Head board</a>
+    </div>
+    <div class="grp"><label for="cable"><b>Wiring</b></label>
+      <select id="cable" style="margin-left:12px;padding:6px;border-radius:10px"><option value="">All cables</option><option value="off">Hide cables</option></select>
+      <p class="note" id="cableInfo"></p></div>
+    <div class="grp" id="info" aria-live="polite"><b>Pick a part</b><span class="k">Tap any part in the model</span><p>Each part shows what it is, what it moves with and its weight.</p></div>
+    <div class="grp">
+      <h3>Joints</h3>
+      <div id="joints"></div>
+      <p class="note" style="margin:.6em 0 0">Moving a slider holds that pose. Pick a motion to let go. The ankles have no servo: the linkage sets them from the hip and knee.</p>
+    </div>
+  </aside>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What changed from the original CAD</h2>
+  <p>The modelled MG90S stack is 3.8 mm longer than the SCS0009 from the bottom of its case to the top of its horn. Each servo keeps one face where it was and the rest of the joint moves around it. The ankle servos are gone.</p>
+  <div class="chg">
+    <div><b>Servos</b><span class="big"><s>12 × SCS0009</s> → 10 × MG90S</span><p>13.4 g, 1.8 kgf·cm at 4.8 V and 2.2 at 6 V (datasheet). One table, <code>mg90s.json</code>, drives every servo dimension.</p></div>
+    <div><b>Ankles</b><span class="big">servo → parallelogram</span><p>A rocker on the knee axis, a 28.5 mm thigh rod and an 18 mm shin rod, both as long as the leg segment they follow.</p></div>
+    <div><b>Neck height</b><span class="big"><s>32.8</s> → 36.6 mm</span><p>The head-turn servo stays on the chassis, so its horn, the neck and the head rise 3.8 mm.</p></div>
+    <div><b>Leg outer plates</b><span class="big">3.8 mm further out</span><p>The leg servos keep their inner faces, so the gap between the legs is unchanged. The linkage adds a rocker plane and a rod plane outside them, to 27 mm from the leg's middle.</p></div>
+    <div><b>Arm and hip-roll servos</b><span class="big">3.8 mm further back</span><p>Their horns stay put. The chassis back wall, the roll bushings and the hip bracket's back plate follow.</p></div>
+    <div><b>Sitting</b><span class="big"><s>12°</s> → 0° lean</span><p>The old sit leaned the torso forward and let the ankle servos hold the feet flat. Now the torso stays level and the hips follow the same path.</p></div>
+    <div><b>Mounting ears</b><span class="big">12 kept, 8 cut</span><p>The original ear study specified both kept on the head, arm and hip-pitch servos, both cut off the hip-roll and knee servos.</p></div>
+    <div><b>Standing height</b><span class="big" id="height">19.9 cm</span><p>Without fur, to the top of the removable crown.</p></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div class="card">
+    <h2>The parallelogram holds the foot level</h2>
+    <p>The first loop runs from the hip-pitch axis to pivot A on the hip bracket, along the thigh rod to pivot B on the rocker, and back to the knee axis. It keeps the rocker parallel to the hip bracket. The second loop runs from the knee axis to pivot C on the rocker, along the shin rod to pivot D on the boot, and back to the ankle pivot. It keeps the boot parallel to the rocker, so the foot always has the hip bracket's pitch.</p>
+    <p>The knees bend backwards, so the holes sit where this knee never lines a rod up with its crank: pivot B 105° behind straight down, pivot C 145° in front, both 8 mm from the knee axis.</p>
+    <div class="stat" id="lstat"></div>
+    <p class="note" style="margin:0">Checked in every pose, both legs, by <code>tools/linkage_check.py</code>. Fed the old poses, where the sit tilts the torso 12° and the ankle servo holds the feet flat, it fails: the shin rod would have to stretch 1.29 mm.</p>
+  </div>
+  <div>
+    <h2>Only the sit used the ankle</h2>
+    <p>In the walking design the ankle angle is the torso's pitch minus the hip and knee angles. The parallelogram gives everything but the torso's pitch, so the torso's pitch is exactly the ankle work a motion needed.</p>
+    <div class="scroll"><table class="stack" id="mot"><thead><tr><th>Motion</th><th>Ankle beyond the linkage</th><th>ZMP margin, now (before)</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" style="margin-top:.8em">ZMP margin: how far the walking model's centre of pressure stays inside the feet, its smallest value over the motion.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>The parts clear each other in every motion</h2>
+    <p>Every pose was checked by intersecting the real part shapes, 20 times a second through each motion, with the rocker, rods, bushings and the horn screw heads included.</p>
+    <div class="scroll"><table class="stack" id="clear"><thead><tr><th>Motion</th><th>Poses checked</th><th>Deepest touch</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" style="margin-top:.8em">The check can fail: a copy with the knee servo moved 8 mm up its thigh is caught against the hip servo. The horn screws under the rocker sit in 1.5 mm counterbores; standing proud they would hit it.</p>
+  </div>
+  <div class="card">
+    <h2>It walks in physics with MG90S limits</h2>
+    <p>Each motion played open loop into a MuJoCo model built from these parts, the servos limited to the MG90S's stall torque and speed. Every motion ran at 6 V and 4.8 V: once as drawn, once at 1.3 × the mass on 0.6 × the friction, and 20 times with random mass (× 1 to 1.3) and friction (× 0.6 to 1.4).</p>
+    <div class="stat" id="pstat"></div>
+    <div class="scroll"><table class="stack" id="phys"><thead><tr><th>Motion</th><th>Falls, 6 V · 4.8 V</th><th>Min ZMP margin</th><th>Hardest-working servo</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>What the physics run shows</h2>
+    <ul id="pnotes">
+      <li>The revised walk uses a 0.30 s step, 10° sway and 3 mm lift. The table reports simulation results.</li>
+      <li id="knees"></li>
+      <li>Walking still reaches a sole edge. The checker uses a penalty for frames without floor contact, so a negative minimum can include a brief loss of support.</li>
+      <li>Turning still relies on foot slip. The hip has no yaw joint.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Still to check on the bench</h2>
+    <ul>
+      <li>Measure the case, ears and supplied double arm. The two mounting holes are 8.8 mm apart. Try the fit coupons before trimming.</li>
+      <li>The 6 V no-load speed (600°/s) and the servo's stiffness near its target are guesses.</li>
+      <li>The larger knee and thigh bosses leave 1.7 mm around the recesses in CAD. Test them under cyclic load.</li>
+      <li>The rocker turns on a 3 mm sleeve over a long horn screw (M2 × 10 is a guess). Check screw retention and rod play on the bench.</li>
+      <li>Orange MG90S leads exit the short side nearest the spline, an estimated 4.7 mm above the case base. Verify bend space and slack on hardware. The routes assume reterminated leads.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Parts to print</h2>
+  <div class="scroll"><table class="stack" id="prints"><thead><tr><th>Part</th><th>Count</th><th>Each</th><th>What it does</th><th>How to print</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Assembly hardware</h2>
+    <p>75 screws · 15 captive nuts · 4 nylon locknuts · 12 brass inserts · 11 printed bushings · 2 knee sleeves. Select a cable to see its endpoints and signals. Check physical fit before trimming.</p>
+    <ul>
+      <li><b>10 × TowerPro MG90S</b> metal-gear servos (head turn, head nod, 2 arms, and per leg hip roll, hip pitch and knee).</li>
+      <li>Gold parts are brass inserts. Blue nuts sit in captive pockets or lock the arm ears. Verify the locking treatment on metal threads before repeated use.</li>
+      <li><b>11 PETG bushings</b> retained by seven M2 × 4 screws at the idlers and four M2 × 6 screws at the ankles. The 8 rod pivots use M2 × 5 pan-head screws seated against printed posts.</li>
+      <li><b>2 knee stubs:</b> a 3 mm sleeve on each knee horn's centre screw, for the rocker to turn on.</li>
+      <li><b>M1.4 pan-head screws</b> for the horns; the eight under the linkage sit in counterbores.</li>
+      <li>The removable crown needs a fitted cover. Test the harness under load before use.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Bill of materials change</h2>
+    <p>12 × Feetech SCS0009 serial-bus servos become 10 × TowerPro MG90S PWM servos. A PWM servo needs its own pulse line, so the board needs 10 PWM channels instead of one serial bus.</p>
+    <p>The ESP32-S3 has 8 LEDC PWM channels, two short. The proposed board uses the two MCPWM units for all ten servos. The half-duplex bus buffers for the serial servos are no longer needed.</p>
+    <p class="note" style="margin:0">Independent PWM channels are assigned in elec.py. Board envelopes are provisional.</p>
+  </div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sim.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const D = DustSim, R2D = 180 / Math.PI, D2R = Math.PI / 180, J = D.JOINTS;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sim = D.create();
+const ui = { frame: false, want: reduce ? 'stand' : 'walk', exp: 0, expT: 0, shell: 'ghost', cut: false, sel: null };
+
+// ---------- words
+const SEGN = { torso: 'the torso', neck: 'the neck', head: 'the head', armL: 'the left arm', armR: 'the right arm', hipL: 'the left hip', hipR: 'the right hip',
+  thighL: 'the left thigh', thighR: 'the right thigh', shinL: 'the left shin', shinR: 'the right shin', footL: 'the left foot', footR: 'the right foot',
+  rockL: 'the left rocker (it stays parallel to the hip)', rockR: 'the right rocker (it stays parallel to the hip)',
+  rodTL: 'the left thigh rod', rodTR: 'the right thigh rod', rodSL: 'the left shin rod', rodSR: 'the right shin rod' };
+const KIND = { servo: 'Bought servo', horn: 'Comes with the servo', printed: 'Printed in PLA', tpu: 'Printed in TPU', hardware: 'Bought hardware', pcb: 'Electronics', battery: 'Electronics', shell: 'Printed in PLA', sensor: 'Electronics' };
+const JN = { headYaw: 'head turn', headPitch: 'head nod', arm: 'arm', roll: 'hip roll', pitch: 'hip pitch', knee: 'knee', ankle: 'ankle' };
+const BACKP = { headPitch: 1, pitch: 1, knee: 1 };
+const INFO = {
+  'Chassis': ['Lower hip cradle', 'Holds both roll servos. Lower their leads into the open side slots before fitting the removable tray.', 'Flat base down. Keep both drop-in slots clear.'],
+  'Tray screw 1': ['Rear tray screw', 'M2 × 6 pan head. Drive downward into the rear hip cradle rail before fitting the battery.', ''],
+  'Tray screw 2': ['Front tray screw', 'M2 × 5 pan head. Drive downward into the front hip cradle rail.', ''],
+  'Shoulder screw 1': ['Lower shoulder screw', 'M2 × 5 pan head. Drive from the front into the tray post before fitting the main board.', ''],
+  'Shoulder screw 2': ['Upper shoulder screw', 'M2 × 5 pan head. Check the roll lead is in its groove before tightening.', ''],
+  'Electronics tray': ['Electronics tray', 'Carries the battery, switch, yaw servo and main board. Use two M2 × 6 screws at the rear and two M2 × 5 at the front.', 'Flat base down. Inspect the switch pocket and wire passage.'],
+  'Shoulder bracket': ['Shoulder bracket', 'Mount the arm servo, slide the assembly inward from the side, then fasten the bracket to the tray with two M2 × 5 screws from the front.', 'Broad rear face down. Use the oriented chassis kit.'],
+  'Neck yoke': ['Neck yoke', 'Screws to the head-turn horn and holds the head-nod servo by its ears.', 'Flat on the horn plate'],
+  'Head frame': ['Head frame', 'Two side plates on the nod horn and a screw-retained bushing, joined across the top. The eyes and speaker mount to it.', 'On one side plate, with supports'],
+  'Arm link': ['Arm link', 'Double arm mount, a deep hub and a 6.5 mm thick flipper core. The fur mitten slips over it.', 'PETG, on the outer face of the flipper, 5 walls'],
+  'Hip bracket': ['Hip bracket', 'Hangs from the hip-roll horn and an idler bushing, holds the hip-pitch servo, and carries the lug for pivot A, where the thigh rod starts.', 'Upside down on the beam, supports under the lug bridge'],
+  'Thigh yoke': ['Thigh yoke', 'U-shaped: plates on the hip-pitch horn and bushing, with the knee servo between them. The horn screws sit in counterbores under the pivot A lug.', 'On one plate'],
+  'Shin links': ['Shin links', 'U-shaped with the padded knee cap: driven by the knee horn, supported at the back, with a screw and bushing in each ankle plate at the bottom. The rocker turns on a stub at the knee.', 'On one plate, supports under the knee cap'],
+  'Boot': ['Boot', 'The sole, an ankle block on the ankle pivot, and an arm out to pivot D, where the shin rod holds the boot level.', 'On the sole, supports under the pivot D arm'],
+  'Sole pad': ['Sole pad', 'TPU 95A, 1.5 mm, glued under the boot for grip.', 'Flat, in TPU'],
+  'Rocker': ['Rocker', 'Turns on the knee axis. Pivot B (thigh rod) sits 105° behind straight down and pivot C (shin rod) 145° in front, both 8 mm out. The thigh rod keeps it parallel to the hip bracket.', 'PETG, flat, 100% infill'],
+  'Thigh rod': ['Thigh rod', 'Pivot A on the hip bracket to pivot B on the rocker, 28.5 mm, as long as the thigh. Carries at most about 15 N (estimate).', 'PETG, flat, 100% infill'],
+  'Shin rod': ['Shin rod', 'Pivot C on the rocker to pivot D on the boot, 18 mm, as long as the shin. Keeps the boot parallel to the rocker. Carries at most about 18 N (estimate).', 'PETG, flat, 100% infill'],
+  'Back plate': ['Back plate', "Fixed to the servo's bottom. Load the captive M2 nut from the servo side before bonding the back plate.", 'Flat'],
+  'Bushing': ['Pivot bushing', 'Use the 1.7 mm bushing opposite each horn and the 2.3 mm bushing at each ankle. Seat the barrel through the moving plate and leave the flange outside.', 'Solid PETG, flange down. Print 7 short and 4 long.'],
+  'Insert': ['Brass insert', 'M2 × 3 mm brass insert, 3 mm outside diameter. Test the 2.9 mm pilot on the coupon first.', ''],
+  'Nut arm': ['Arm locknut', 'M2 nylon locknut on an M2 × 8 screw. Keep the nylon collar away from the bracket.', ''],
+  'Nut rod': ['Captive linkage nut', 'Seat a 4 mm across-flats M2 nut in the rear pocket before assembly.', ''],
+  'Nut idler': ['Captive idler nut', 'Seat the M2 nut from the servo side. Check screw length before fitting the case.', ''],
+  'Bearing screw': ['Idler screw', 'M2 × 4 pan head. Seat on the printed bushing and verify free rotation.', ''],
+  'Bearing screw ankle inner': ['Inner ankle screw', 'M2 × 6 into a brass insert in the boot through a PETG bushing.', ''],
+  'Bearing screw ankle outer': ['Outer ankle screw', 'M2 × 6 into a brass insert in the boot through a PETG bushing.', ''],
+  'Pivot screw A': ['Pivot screw A', 'M2 × 5 pan head. The rod turns on the smooth printed post under the screw.', ''],
+  'Pivot screw B': ['Pivot screw B', 'M2 × 5 pan head. The rod turns on the smooth printed post under the screw.', ''],
+  'Pivot screw C': ['Pivot screw C', 'M2 × 5 pan head. The rod turns on the smooth printed post under the screw.', ''],
+  'Pivot screw D': ['Pivot screw D', 'M2 × 5 pan head. The rod turns on the smooth printed post under the screw.', ''],
+  'Stub knee': ['Knee stub', "A 3 mm sleeve on the knee horn's centre screw (a long M2 screw; the length is a guess). The rocker turns on it.", ''],
+  'Screw heads': ['Horn screws', 'M1.4 pan-head screws that hold the printed plate to the horn, recessed at hip pitch and knee.', ''],
+  'Horn': ['Servo horn', 'Simplified illustration of the shortened double arm. Fit checks use the private assembly.', ''],
+  'Main board': ['Main board', "The team's PCB, 44 × 24 mm, at the front of the chest. With PWM servos it needs 10 pulse outputs: more than the ESP32-S3's 8 LEDC channels, so MCPWM or a PCA9685 driver.", ''],
+  'Head board': ['Head board', 'Second PCB, 28 × 24 mm, on four posts above the head frame: audio, and the connections for the eyes and speaker.', ''],
+  'Power switch': ['Power switch', 'Small slide switch in a pocket at the back of the chassis.', ''],
+  'Battery 2S': ['Battery', '2S 160 mAh LiPo, 37.4 × 13.7 × 8 mm, held by end walls and two snap hooks.', ''],
+  'Eye display': ['Eye display', 'GC9A01 1.28-inch round display, held in the head shell by a lip in front and three hooks behind.', ''],
+  'Speaker 28 mm': ['Speaker', '28 mm speaker at the back of the head, behind a seven-hole grille.', ''],
+  'Chest shell': ['Chest shell', '1.6 mm shell, open underneath for the legs; the fur goes over it.', 'Split into front and back halves'],
+  'Head shell': ['Head shell', 'Eye clips and a locating lip for the removable crown.', 'Support the eye clips'],
+  'Crown': ['Crown', 'Lift off for access. Retain with the fitted fabric cover.', 'Flat opening on the bed'],
+  'Touch pad head': ['Head touch pad', 'Copper tape, 30 × 11 mm, on the outside of the head shell behind the crown, under the fur. Its wire goes in through a 2 mm hole and down the neck to touch pin GPIO1. Stick it on after printing. Untested through fur: check it on the bench first.', ''],
+  'Touch pad back': ['Back touch pad', 'Copper tape, 32 × 12 mm, on the outside of the chest shell at the upper back, under the fur. Its wire goes in through a 2 mm hole and over the battery to touch pin GPIO2. Stick it on after printing. Untested through fur: check it on the bench first.', ''],
+  'Squeeze pouch': ['Squeeze pouch', 'Sealed silicone pouch, 30 × 20 × 8 mm, on the lower front of the chest under the fur. A BMP280 pressure sensor inside feels the pressure rise when the robot is hugged or squeezed. It shares the I2C bus with the IMU, at address 0x76. Seal it airtight and check the address strap on the BMP280 board.', ''],
+};
+const plain = n => n.replace(/ [LR]$/, '');
+function base(n) { const b = plain(n); if (INFO[b]) return b; const m = b.match(/^(Servo|Horn|Back plate|Bushing|Bearing screw|Insert|Nut arm|Nut rod|Nut idler|Screw heads|Eye display) /); return m ? m[1] : b; }
+const jointOf = n => (plain(n).match(/^(?:Servo|Horn|Back plate|Bushing|Bearing screw|Screw heads) (\w+)$/) || [])[1];
+const DOING = { stand: 'Standing', walk: 'Walking', turnL: 'Turning left', turnR: 'Turning right', step: 'Stepping in place', hug: 'Asking for a hug', wave: 'Waving',
+  look: 'Looking around', sitting: 'Sitting', sitDown: 'Sitting down', getUp: 'Getting up', stopping: 'Stopping', pose: 'Holding a pose' };
+const MOT = { stand: 'Standing', walk: 'Walking', turnL: 'Turning left', turnR: 'Turning right', step: 'Stepping in place', look: 'Looking around', wave: 'Waving', hug: 'Hug pose',
+  sit: 'Sitting down and getting up' };
+const SVJ = { headYaw: 'Servo headYaw', headPitch: 'Servo headPitch', armL: 'Servo arm L', armR: 'Servo arm R', rollL: 'Servo roll L', pitchL: 'Servo pitch L', kneeL: 'Servo knee L',
+  rollR: 'Servo roll R', pitchR: 'Servo pitch R', kneeR: 'Servo knee R' };
+const SVN = { headYaw: 'head turn', headPitch: 'head nod', armL: 'left arm', armR: 'right arm', rollL: 'left hip roll', rollR: 'right hip roll', pitchL: 'left hip pitch',
+  pitchR: 'right hip pitch', kneeL: 'left knee', kneeR: 'right knee' };
+let EARS = {};
+function earText(jn) {
+  const e = EARS[jn]; if (!e) return '';
+  return e[0] && e[1] ? 'Both mounting ears kept.' : !e[0] && !e[1] ? 'Both mounting ears cut off.' : e[0] ? 'The far-end mounting ear is cut off.' : 'The shaft-end mounting ear is cut off.';
+}
+
+// ---------- joint sliders (no ankle: the linkage sets it)
+let jg = '';
+J.forEach((j, i) => {
+  if (j.k.startsWith('ankle')) return;
+  if (!jg || J[i - 1].grp !== j.grp) jg += `<div class="jg">${esc(j.grp)}</div>`;
+  jg += `<label class="row" for="j${i}"><span>${esc(j.name.replace(/^(Left|Right) /, ''))}</span><input type="range" id="j${i}" min="${j.min}" max="${j.max}" step="1" value="0"><output id="o${i}">0°</output></label>`;
+});
+$('#joints').innerHTML = jg;
+const INP = J.map((j, i) => $('#j' + i)), OUT = J.map((j, i) => $('#o' + i));
+
+// ---------- three.js scene
+const cv = $('#cv');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.outputEncoding = THREE.sRGBEncoding;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.localClippingEnabled = true;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(28, 1, 5, 6000); cam.up.set(0, 0, 1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a96, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.95); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 10, far: 1400 }); sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); scene.add(fill);
+const grid = new THREE.GridHelper(2000, 100, 0xd57ba3, 0xe3a3c0); grid.rotation.x = Math.PI / 2; grid.material.transparent = true; grid.material.opacity = 0.45; scene.add(grid);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: 0.16 })); floor.receiveShadow = true; floor.position.z = -0.05; scene.add(floor);
+const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+
+// robot: one group per body segment, joints as in the walking model; the rocker and rods ride on the leg segments
+const root = new THREE.Group(); root.rotation.order = 'ZYX'; scene.add(root);
+const seg = { torso: root };
+const grp = (par, p) => { const g = new THREE.Group(); g.position.set(p[0], p[1], p[2]); g.userData.base = g.position.clone(); par.add(g); return g; };
+const EXP = { neck: [0, 0, 12], head: [0, 0, 24], armL: [0, 30, 0], armR: [0, -30, 0], hipL: [0, 22, -10], hipR: [0, -22, -10],
+  thighL: [0, 6, -16], thighR: [0, -6, -16], shinL: [0, 0, -16], shinR: [0, 0, -16], footL: [0, 0, -16], footR: [0, 0, -16] };
+let meshes = [], byName = {}, mats = [], GEO = null, O1 = [0, 0, 0], O2 = [0, 0, 0];
+function partTitle(p) {
+  const b = base(p.name), jn = jointOf(p.name), side = p.side === 'L' ? ', left' : p.side === 'R' ? ', right' : '';
+  if (b === 'Servo') return 'Servo, ' + JN[jn] + side;
+  const I = INFO[b] || [p.name]; return I[0] + (jn && !INFO[plain(p.name)] ? ', ' + (JN[jn] || jn) : '') + side;
+}
+// every material follows from ui.shell and the pick, so a pick, a shell change or clearing never leaves a part half lit
+function look() {
+  meshes.forEach(me => {
+    const m = me.material, sh = me.userData.p.kind === 'shell', lit = ui.sel === me;
+    const op = sh ? (ui.shell === 'ghost' ? 0.16 : 1) : 1;
+    m.transparent = op < 1; m.opacity = op; m.depthWrite = op >= 1;
+    m.emissive.setHex(lit ? 0x1f4fff : 0x000000); m.emissiveIntensity = lit ? 0.55 : 0;
+    me.visible = ui.nod ? !!me.userData.nodOffset : ui.frame ? !!me.userData.frameOffset : !(sh && ui.shell === 'off');
+    m.needsUpdate = true;
+  });
+}
+
+function build(CAD, bin) {
+  const G = GEO = CAD.geo, buf = bin.buffer;
+  O1 = CAD.rocker.O1; O2 = CAD.rocker.O2; EARS = CAD.servo_ears || {};
+  seg.neck = grp(root, [0, 0, G.neckZ]); seg.head = grp(seg.neck, [0, 0, G.neckL]);
+  seg.armL = grp(root, G.shoulder); seg.armR = grp(root, [G.shoulder[0], -G.shoulder[1], G.shoulder[2]]);
+  [['L', 1], ['R', -1]].forEach(([L, s]) => {
+    seg['hip' + L] = grp(root, [0, s * G.W, 0]); seg['thigh' + L] = grp(seg['hip' + L], [0, 0, -G.dRP]);
+    seg['shin' + L] = grp(seg['thigh' + L], [0, 0, -G.L1]); seg['foot' + L] = grp(seg['shin' + L], [0, 0, -G.L2]);
+    seg['rock' + L] = grp(seg['shin' + L], [0, 0, 0]); seg['rodT' + L] = grp(seg['thigh' + L], [0, 0, 0]); seg['rodS' + L] = grp(seg['shin' + L], [0, 0, 0]);
+  });
+  const COL = { printed: 0x8b86f0, servo: 0x34313b, horn: 0xf3efe6, hardware: 0xb9bdc7, tpu: 0x3d3a42, pcb: 0x1f7a58, battery: 0x3d5fae, shell: 0xfaf7ff, sensor: 0xc8743a };
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x1d1320, transparent: true, opacity: 0.28, clippingPlanes: [] });
+  mats.push(edgeMat);
+  const cen = {};
+  CAD.parts.forEach(p => {
+    const n = p.nv * 3, p16 = new Int16Array(buf, p.op, n), pos = new Float32Array(n);
+    for (let i = 0; i < n; i++) pos[i] = p16[i] / 100;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, p.on, n), 3, true));
+    g.setIndex(new THREE.BufferAttribute(p.i32 ? new Uint32Array(buf, p.oi, p.ni) : new Uint16Array(buf, p.oi, p.ni), 1));
+    if (p.board) {
+      const rgb = new Float32Array(new Uint8Array(buf,p.oc,n));
+      for (let i=0;i<n;i++) rgb[i]=Math.pow(rgb[i]/255,2.2);
+      g.setAttribute('color', new THREE.BufferAttribute(rgb,3));
+    }
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    let col = COL[p.kind] ?? 0x999999;
+    if (/^Eye display/.test(p.name)) col = 0x141218; else if (/^Speaker/.test(p.name)) col = 0x4a4652;
+    else if (p.name === 'Squeeze pouch') col = 0xf2c4a8;
+    else if (/^(Rocker|Thigh rod|Shin rod)/.test(p.name)) col = 0xff8fbd;
+    if (p.name.startsWith('Insert ')) col = 0xe6a338;
+    if (p.name.startsWith('Nut ')) col = 0x77c5d5;
+    const m = new THREE.MeshStandardMaterial({ color: p.board ? 0xffffff : col, vertexColors: !!p.board, roughness: p.kind === 'hardware' ? 0.35 : 0.6, metalness: p.kind === 'hardware' ? 0.55 : 0.04, clippingPlanes: [], clipShadows: true });
+    if (p.kind === 'shell') Object.assign(m, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+    mats.push(m);
+    const me = new THREE.Mesh(g, m); me.castShadow = p.kind !== 'shell'; me.userData.p = p;
+    if (p.kind !== 'shell') { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 35), edgeMat); e.raycast = () => {}; me.add(e); }
+    const c = new THREE.Vector3(); g.boundingBox.getCenter(c); me.userData.c = c;
+    const side = p.side === 'L' ? 1 : -1;
+    const offset = p.name === 'Chassis' ? [0,0,-14] :
+      p.name === 'Electronics tray' ? [0,0,12] :
+      p.name.startsWith('Shoulder bracket ') ? [0,side*25,12] :
+      p.name.startsWith('Insert tray ') ? [0,0,-4] :
+      p.name.startsWith('Insert shoulder ') ? [7,0,12] :
+      p.name.startsWith('Nut idler roll ') ? [7,0,-14] :
+      p.name.startsWith('Tray screw ') ? [0,0,35] :
+      p.name.startsWith('Shoulder screw ') ? [18,side*25,12] : null;
+    if (p.name === 'Head frame' || p.name.endsWith(' headPitch')) {
+      const shift = p.name === 'Bushing headPitch' ? -21 : p.name === 'Bearing screw headPitch' ? -32 : p.name === 'Back plate headPitch' ? -11 : p.name === 'Nut idler headPitch' ? -5 : 0;
+      me.userData.nodOffset = new THREE.Vector3(0, shift, 0);
+    }
+    if (offset) me.userData.frameOffset = new THREE.Vector3(...offset);
+    (cen[p.seg] = cen[p.seg] || []).push(c);
+    seg[p.seg].add(me); meshes.push(me); byName[p.name] = me;
+  });
+  // exploded view: parts also move apart inside their segment
+  meshes.forEach(me => {
+    const L = cen[me.userData.p.seg], m = L.reduce((a, c) => a.add(c), new THREE.Vector3()).multiplyScalar(1 / L.length);
+    const d = me.userData.c.clone().sub(m), len = d.length();
+    me.userData.ex = len < 1 || me.userData.p.kind === 'shell' ? new THREE.Vector3() : d.multiplyScalar(Math.min(14, 4 + 0.35 * len) / len);
+  });
+}
+
+const harnessGroup = new THREE.Group();
+scene.add(harnessGroup);
+const harnessSpans = [];
+function buildHarness(data) {
+  const picker = $('#cable');
+  for (const r of data.runs) {
+    const option = new Option(r.name, r.name);
+    picker.add(option);
+    const color = r.name === 'BAT' ? 0xc82747 : r.wire === 'lead3' ? 0xff801f : 0x028f9d;
+    const material = new THREE.MeshStandardMaterial({color, roughness:0.65});
+    mats.push(material);
+    for (let i=1; i<r.points.length; i++) {
+      const geometry = r.flat ? new THREE.BoxGeometry(...r.flat,1) :
+        new THREE.CylinderGeometry(r.radius,r.radius,1,16).rotateX(Math.PI/2);
+      const mesh = new THREE.Mesh(geometry,material);
+      harnessGroup.add(mesh);
+      harnessSpans.push({r,i,mesh});
+    }
+  }
+  function showCable() {
+    const active = data.runs.find(r => r.name === picker.value);
+    for (const {mesh,r} of harnessSpans) mesh.visible = !picker.value || active === r;
+    $('#cableInfo').textContent = active ?
+      active.source+' → '+active.target+' · '+active.cut+' mm proposed · '+active.nets.join(', ')+
+      (Object.keys(active.errors).length ? ' · Review '+Object.keys(active.errors).join(', ') : ' · Sampled checks passed') :
+      (picker.value ? 'Harness hidden' : data.runs.length+' runs · '+data.runs.filter(r=>Object.keys(r.errors).length).length+' need review. Hidden when exploded.');
+  }
+  picker.onchange = showCable;
+  showCable();
+}
+function updateHarness() {
+  harnessGroup.visible = !ui.frame && !ui.nod && ui.exp < 0.02;
+  if (!harnessGroup.visible) return;
+  root.updateMatrixWorld(true);
+  const world = ([s,...p]) => new THREE.Vector3(...p).applyMatrix4(seg[s].matrixWorld);
+  const points = new Map();
+  for (const {r,i,mesh} of harnessSpans) {
+    if (!mesh.visible) continue;
+    if (!points.has(r)) {
+      const P = r.points.map(world);
+      const dir = (v,k) => new THREE.Vector3(...v).transformDirection(seg[r.points.at(k)[0]].matrixWorld);
+      const edges = P.slice(1).map((q,j) => q.clone().sub(P[j]).normalize());
+      const D = [dir(r.da,0),...edges,dir(r.db,-1).negate()];
+      const W = P.map((_,j) => D[j].dot(D[j+1]) < Math.cos(Math.PI/60)
+        ? new THREE.Vector3().crossVectors(D[j],D[j+1]).normalize() : null);
+      if (r.wa) W[0] = dir(r.wa,0);
+      if (r.wb) W[W.length-1] = dir(r.wb,-1);
+      points.set(r,{P,W,edges});
+    }
+    const {P,W,edges} = points.get(r);
+    const z=edges[i-1], p=P[i-1], q=P[i];
+    mesh.position.lerpVectors(p,q,.5);
+    mesh.scale.z=p.distanceTo(q);
+    // Match wirecheck.geometry's closest constrained width, earlier node on ties.
+    let axis;
+    for (let k=0; !axis && k<W.length; k++) axis=W[i-1-k] || W[i+k];
+    const up = axis ? axis.clone().addScaledVector(z,-axis.dot(z)) : new THREE.Vector3();
+    if (up.lengthSq()<1e-6) up.crossVectors(z, Math.abs(z.x)<.9 ? new THREE.Vector3(1,0,0) : new THREE.Vector3(0,1,0));
+    up.normalize();
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up,new THREE.Vector3().crossVectors(z,up),z));
+  }
+}
+// ---------- pose
+const ry = (a, v) => [Math.cos(a) * v[0] + Math.sin(a) * v[2], v[1], -Math.sin(a) * v[0] + Math.cos(a) * v[2]];
+function applyPose(q, r) {
+  root.position.set(r.x, r.y, r.z); root.rotation.set(-r.lean, r.pitch, r.yaw);
+  const e = ui.exp;
+  root.position.z += e * 64;
+  for (const k in EXP) { const g = seg[k], b = g.userData.base, x = ui.nod ? [0,0,0] : EXP[k]; g.position.set(b.x + e * x[0], b.y + e * x[1], b.z + e * x[2]); }
+  meshes.forEach(me => me.position.copy(ui.nod && me.userData.nodOffset || ui.frame && me.userData.frameOffset || me.userData.ex).multiplyScalar(e));
+  seg.neck.rotation.z = q[0]; seg.head.rotation.y = -q[1];
+  seg.armL.rotation.x = q[2]; seg.armR.rotation.x = -q[3];
+  ['L', 'R'].forEach((L, i) => {
+    const s = i ? -1 : 1, b = 4 + 4 * i, hp = q[b + 1], kn = q[b + 2];
+    seg['hip' + L].rotation.x = s * q[b]; seg['thigh' + L].rotation.y = -hp; seg['shin' + L].rotation.y = -kn;
+    seg['foot' + L].rotation.y = hp + kn;                     // the parallelogram: ankle = -(hip pitch + knee)
+    seg['rock' + L].rotation.y = hp + kn;                     // parallel to the hip bracket, on the knee axis
+    const t = ry(hp, O1); seg['rodT' + L].position.set(t[0], t[1], t[2]);            // pivot A, parallel to the thigh
+    const c = ry(hp + kn, O2); seg['rodS' + L].position.set(c[0], c[1], c[2]);       // pivot C, parallel to the shin
+  });
+}
+
+// ---------- controls
+function setMode(m) { ui.want = m; sim.setMode(m); sync(); }
+function sync() { $$('#modes button').forEach(b => b.setAttribute('aria-pressed', ui.want === b.dataset.m)); }
+$$('#modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+$$('#exp button').forEach(b => b.addEventListener('click', () => { ui.expT = +b.dataset.e; $$('#exp button').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+function setShell(s) {
+  ui.shell = s;
+  meshes.forEach(me => { if (me.userData.p.kind === 'shell') me.castShadow = s === 'solid'; });
+  look();
+  $$('#shell button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+}
+$$('#shell button').forEach(b => b.addEventListener('click', () => setShell(b.dataset.s)));
+$('#cut').addEventListener('click', e => {
+  ui.cut = !ui.cut; e.currentTarget.setAttribute('aria-pressed', ui.cut);
+  mats.forEach(m => { m.clippingPlanes = ui.cut ? [clip] : []; m.needsUpdate = true; });
+});
+J.forEach((j, i) => {
+  const inp = INP[i]; if (!inp) return;
+  inp.addEventListener('input', () => {
+    if (sim.s.mode !== 'pose') { ui.want = 'pose'; sim.setMode('pose'); sync(); }
+    sim.s.pose[i] = +inp.value; OUT[i].textContent = inp.value + '°';
+    select(byName[SVJ[j.k]] || null);
+  });
+});
+
+// ---------- part info and picking
+const NOPICK = '<b>Pick a part</b><span class="k">Tap any part in the model</span><p>Each part shows what it is, what it moves with and its weight.</p>';
+function select(me) {
+  ui.sel = me; look();
+  if (!me) return;
+  const p = me.userData.p, b = base(p.name), jn = jointOf(p.name);
+  const text = b === 'Servo' ? `TowerPro MG90S metal-gear PWM servo, 13.4 g, 1.8 kgf·cm at 4.8 V and 2.2 at 6 V. ${earText(jn)} ${BACKP[jn] ? 'A printed back plate and an M2 screw with a PETG bushing carry the far side of the joint.' : ''}` : (INFO[b] || ['', ''])[1];
+  const g = p.g != null ? ` · ${p.g} g` : b === 'Servo' ? ' · 13.4 g' : '';
+  $('#info').innerHTML = `<b>${esc(partTitle(p))}</b><span class="k">${esc(p.mat === 'PETG' ? 'Printed in PETG' : (KIND[p.kind] || p.kind))} · moves with ${esc(SEGN[p.seg] || p.seg)}${esc(g)}</span><p>${esc(text)}</p>`;
+  if (p.board) $('#info').innerHTML += '<a href="boards.html#'+(p.name==='Main board'?'main':'head')+'">Inspect both faces and pinouts</a>';
+}
+function clearPick() { ui.sel = null; look(); $('#info').innerHTML = NOPICK; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sel) clearPick(); });
+// links: #part=Rocker%20L picks a part, #cam=side (front, three) turns the view, #mode=sit starts a motion
+const CAMS = { front: [0, 0.1], side: [Math.PI / 2, 0.08], three: [0.6, 0.24] };
+function showFrame(on, nod=false) {
+  ui.nod = nod;
+  $('#nodOnly').setAttribute('aria-pressed', String(nod));
+  if (nod) { setMode('stand'); camS.azT = sim.s.root.yaw - 1.03; }
+  ui.frame = on;
+  $('#frameOnly').setAttribute('aria-pressed', String(on));
+  if (on) setMode('stand');
+  camS.distT = nod ? 166 : on ? 222 : 470;
+  camS.elT = nod ? 0.32 : on ? 0.46 : 0.2;
+  clearPick();
+}
+$('#frameOnly').onclick = () => showFrame(!ui.frame);
+$('#nodOnly').onclick = () => showFrame(false, !ui.nod);
+function fromHash() {
+  const H = new URLSearchParams(location.hash.slice(1)), part = H.get('part'), c = CAMS[H.get('cam')], mode = H.get('mode');
+  if (H.has('nod') || H.has('chassis') || ui.frame || ui.nod) showFrame(H.has('chassis'), H.has('nod'));
+  if (H.get('nod') === 'exploded' || H.get('chassis') === 'exploded') $('#exp [data-e="1"]').click();
+  if (part && byName[part]) select(byName[part]);
+  if (c) { camS.az = camS.azT = sim.s.root.yaw + c[0]; camS.el = camS.elT = c[1]; }
+  if (mode && MOT[mode]) setMode(mode);
+}
+addEventListener('hashchange', () => { if (ready) fromHash(); });
+const ray = new THREE.Raycaster(), mv2 = new THREE.Vector2();
+function pick(e) {
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  mv2.set(px / r.width * 2 - 1, -py / r.height * 2 + 1);
+  ray.setFromCamera(mv2, cam);
+  const hits = ray.intersectObjects(meshes.filter(m => m.visible && !(m.userData.p.kind === 'shell' && ui.shell === 'ghost')), false)
+    .filter(h => !ui.cut || clip.distanceToPoint(h.point) >= 0);
+  if (hits[0]) select(hits[0].object); else clearPick();
+}
+
+// ---------- camera: orbit around the robot
+const camS = { az: 0.6, el: 0.2, dist: 470, azT: 0.6, elT: 0.2, distT: 470 };
+const tgt = new THREE.Vector3(0, 0, 80);
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+$$('#cams [data-c]').forEach(b => b.addEventListener('click', () => {
+  const P = CAMS[b.dataset.c];
+  camS.azT = camS.az + wrap(sim.s.root.yaw + P[0] - camS.az); camS.elT = P[1];
+}));
+const zoom = f => { camS.distT = Math.max(160, Math.min(2000, camS.distT * f)); };
+$('#zIn').addEventListener('click', () => zoom(1 / 1.25)); $('#zOut').addEventListener('click', () => zoom(1.25));
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, moved: false }; });
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) { drag.moved = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
+  if (!drag.moved) return;
+  camS.azT -= dx * 0.009; camS.az = camS.azT;
+  if (e.pointerType === 'mouse') { camS.elT = Math.max(-0.1, Math.min(1.45, camS.elT + dy * 0.006)); camS.el = camS.elT; }
+});
+cv.addEventListener('pointerup', e => { if (drag && !drag.moved) pick(e); drag = null; });
+cv.addEventListener('pointercancel', () => { drag = null; });
+
+function size() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(size); ro.observe(cv);
+
+// ---------- tables from the data
+const f1 = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
+function tables(CAD) {
+  $('#height').textContent = (CAD.height / 10).toFixed(1) + ' cm';
+  $('#clear tbody').innerHTML = CAD.clear.map(r => `<tr><td>${esc(MOT[r.k] || r.k)}</td><td class="n">${esc(r.n)}</td><td class="n ${r.depth > 0 ? '' : 'ok'}">${r.depth > 0 ? esc(r.depth) + ' mm' : 'none'}</td></tr>`).join('');
+  if (CAD.motions) $('#mot tbody').innerHTML = Object.entries(CAD.motions).map(([k, m]) => `<tr><td>${esc(MOT[k] || k)}</td><td class="n ${m.ankle > 0.05 ? 'warn' : 'ok'}">${m.ankle > 0.05 ? esc(f1(m.ankle)) + '°, now level' : 'none'}</td><td class="n">${esc(f1(m.zmp))} mm (${esc(f1(m.zmp0))})</td></tr>`).join('');
+  if (CAD.linkage) { const w = CAD.linkage.worst;
+    $('#lstat').innerHTML = `<div><span class="big">${w.shin < 0.001 ? '&lt; 0.001' : esc(w.shin.toFixed(3))} mm</span>longest a rod would have to stretch</div>` +
+      `<div><span class="big">${esc(w.lock2.toFixed(0))}° / ${esc(w.lock1.toFixed(0))}°</span>closest the shin / thigh loop gets to locking (20° needed)</div>` +
+      `<div><span class="big">${esc(w.floor.toFixed(1))} mm</span>lowest linkage part above the floor</div>`; }
+  const rows = {};
+  CAD.parts.filter(p => p.g != null).forEach(p => { const b = base(p.name); (rows[b] = rows[b] || { n: 0, g: p.g, kind: p.kind, mat: p.mat }).n++; });
+  const ORD = ['Chassis', 'Electronics tray', 'Shoulder bracket', 'Bushing', 'Neck yoke', 'Head frame', 'Arm link', 'Hip bracket', 'Thigh yoke', 'Shin links', 'Boot', 'Rocker', 'Thigh rod', 'Shin rod', 'Back plate', 'Chest shell', 'Head shell', 'Crown', 'Sole pad'];
+  $('#prints tbody').innerHTML = Object.entries(rows).sort((a, b) => (ORD.indexOf(a[0]) + 99) % 99 - (ORD.indexOf(b[0]) + 99) % 99).map(([b, r]) => { const I = INFO[b] || [b, '', ''];
+    return `<tr><td>${esc(I[0])}${r.kind === 'tpu' ? ' (TPU)' : r.mat === 'PETG' ? ' (PETG)' : ''}</td><td class="n">${r.n}</td><td class="n">${esc(r.g)} g</td><td>${esc(I[1])}</td><td>${esc(I[2])}</td></tr>`; }).join('');
+}
+function physics(P) {
+  const by = {}; P.rows.forEach(r => { (by[r.motion] = by[r.motion] || {})[r.volt] = r; });
+  const runs = P.rows.reduce((a, r) => a + r.runs, 0), falls = P.rows.reduce((a, r) => a + r.falls, 0);
+  const w = by.walk || {};
+  $('#knees').textContent = ['6', '4.8'].filter(v => w[v]).map(v =>
+    v + ' V worst knee time at the torque limit ' + Math.max(w[v].clip.kneeL, w[v].clip.kneeR).toFixed(2) + '%'
+  ).join('. ') + '. Check heat on a real leg.';
+  $('#pstat').innerHTML = `<div><span class="big">${falls} of ${runs.toLocaleString()}</span>runs fell</div>` +
+    (w['6'] ? `<div><span class="big">${esc(w['6'].travel[0].toFixed(0))} / ${esc(w['6'].travel[1].toFixed(0))} mm</span>walked at 6 V / walking model, in 6 s</div>` : '') +
+    (w['4.8'] ? `<div><span class="big">${esc(w['4.8'].travel[0].toFixed(0))} mm</span>walked at 4.8 V</div>` : '');
+  const top = r => `${SVN[r.top] || r.top} ${r.peak[r.top].toFixed(0)}%${r.clip[r.top] >= 0.05 ? `, at the limit ${r.clip[r.top].toFixed(1)}% of the time` : ''}`;
+  $('#phys tbody').innerHTML = Object.entries(by).map(([k, v]) => { const a = v['6'], b = v['4.8'];
+    return `<tr><td>${esc(MOT[k] || k)}</td><td class="n ${(a && a.falls) || (b && b.falls) ? 'warn' : 'ok'}">${a ? a.falls + ' of ' + a.runs : '–'} · ${b ? b.falls + ' of ' + b.runs : '–'}</td>` +
+      `<td class="n">${a ? esc(f1(a.zmp)) : '–'} · ${b ? esc(f1(b.zmp)) : '–'} mm</td><td>${b ? esc(top(b)) + ' at 4.8 V' : a ? esc(top(a)) : ''}</td></tr>`; }).join('');
+}
+
+// ---------- loading, with progress
+async function getBytes(url, total, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const n = +r.headers.get('Content-Length') || total || 0;
+  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(got, n); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+const kb = v => Math.round(v / 1024).toLocaleString() + ' KB';
+let ready = false, last = performance.now(), acc = 0, lastTag = '';
+async function start() {
+  try {
+    const CAD = await (await fetch('cad.json')).json();
+    const [b64, phys] = await Promise.all([
+      getBytes('cad.b64.txt', CAD.b64bytes, (got, n) => { $('#load').textContent = `Loading the parts… ${kb(got)}${n ? ' of ' + kb(n) : ''}`; }),
+      fetch('physics.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+    const txt = atob(new TextDecoder().decode(b64)), bin = new Uint8Array(txt.length);
+    for (let i = 0; i < txt.length; i++) bin[i] = txt.charCodeAt(i);
+    build(CAD, bin); buildHarness(CAD.harness); tables(CAD); if (phys) physics(phys); dark = null; theme(); look();
+    $('#load').hidden = true; ready = true;
+    sim.setMode(ui.want); sync(); size(); fromHash();
+  } catch (err) { console.warn(err); $('#load').textContent = 'The model files did not load. Reload the page to try again.'; }
+}
+const lum = c => { const m = c.match(/\d+(\.\d+)?/g); return m ? (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 : 1; };
+let dark = null;
+function theme() {
+  const d = lum(getComputedStyle($('.view')).backgroundColor) < 0.4;
+  if (d === dark) return; dark = d;
+  meshes.forEach(me => { if (me.userData.p.kind === 'servo') me.material.color.setHex(d ? 0x5c5866 : 0x34313b); });
+  grid.material.opacity = d ? 0.3 : 0.45;
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ready) {
+    acc += dt; let n = 0;
+    while (acc >= sim.H && n < 40) { sim.step(); acc -= sim.H; n++; }
+    if (n >= 40) acc = 0;
+    ui.exp += (ui.expT - ui.exp) * (reduce ? 1 : 1 - Math.exp(-dt / 0.18));
+    applyPose(sim.s.q, sim.s.root); updateHarness();
+    const tag = DOING[sim.doing()] || sim.doing();
+    if (tag !== lastTag) { $('#tag').textContent = tag; lastTag = tag; }
+    // sliders follow the motion unless one is being moved
+    const act = document.activeElement;
+    INP.forEach((inp, i) => { if (!inp || (inp === act && sim.s.mode === 'pose')) return; const v = Math.round(sim.s.q[i] * R2D); if (+inp.value !== v) { inp.value = v; OUT[i].textContent = v + '°'; } });
+    // camera, light, floor and the cut follow the robot
+    const P = root.position;
+    tgt.x += (P.x - tgt.x) * Math.min(1, dt * 4); tgt.y += (P.y - tgt.y) * Math.min(1, dt * 4); tgt.z += ((ui.nod ? P.z + 50 : ui.frame ? P.z + 9 : 84 + ui.exp * 72) - tgt.z) * Math.min(1, dt * 4);
+    const k = reduce ? 1 : 1 - Math.exp(-dt / 0.12);
+    camS.az += (camS.azT - camS.az) * k; camS.el += (camS.elT - camS.el) * k; camS.dist += (camS.distT - camS.dist) * k;
+    const ce = Math.cos(camS.el), dd = camS.dist * (1 + 0.45 * ui.exp);
+    cam.position.set(tgt.x + dd * ce * Math.cos(camS.az), tgt.y + dd * ce * Math.sin(camS.az), tgt.z + dd * Math.sin(camS.el));
+    cam.lookAt(tgt); cam.updateMatrixWorld();
+    sun.position.set(P.x + 240, P.y - 160, 520); sun.target.position.set(P.x, P.y, 0); sun.target.updateMatrixWorld();
+    fill.position.set(P.x - 300, P.y + 260, 200);
+    grid.position.set(Math.round(P.x / 20) * 20, Math.round(P.y / 20) * 20, 0); floor.position.x = P.x; floor.position.y = P.y;
+    if (ui.cut) { root.updateMatrixWorld(); const nv = new THREE.Vector3(0, 1, 0).applyQuaternion(root.quaternion).negate(); clip.setFromNormalAndCoplanarPoint(nv, P); }
+  }
+  R.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+theme(); setInterval(theme, 1000);
+start();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
