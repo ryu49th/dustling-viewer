@@ -774,7 +774,7 @@ function physics(P) {
 // ---------- loading, with progress
 async function getBytes(url, total, onp) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  const n = +r.headers.get('Content-Length') || total || 0;
+  const n = total || +r.headers.get('Content-Length') || 0;
   if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
   const rd = r.body.getReader(), parts = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(got, n); }
