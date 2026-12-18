@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="105mm" height="115mm" viewBox="0 0 105 115">
+<rect width="105" height="115" fill="white"/>
+<g font-family="sans-serif" font-size="3.5" fill="#173650">
+<text x="10" y="9" font-size="5">Dustling • rear access flap</text>
+<text x="10" y="16">Trial template in mm • print at 100%</text>
+<rect x="16" y="22" width="73" height="43" rx="5" fill="#ecf6f5" stroke="#234" stroke-width=".4"/>
+<rect x="22" y="28" width="61" height="31" rx="3" fill="none" stroke="#197b6e" stroke-width=".4" stroke-dasharray="2 1"/>
+<rect x="28" y="33" width="49" height="21" fill="none" stroke="#ba642a" stroke-width=".35"/>
+<text x="33" y="45">49 × 21 clear opening</text>
+<text x="10" y="73">Cut two on the outer line. Allow 6 mm seams.</text>
+<text x="10" y="80">Dashed line is the finished edge. Hinge at top.</text>
+<text x="10" y="87">Orange line marks the opening in the body only.</text>
+<text x="10" y="94">Check on a scrap before cutting the plush.</text>
+<path d="M10 101v4m0 -2h50m0 -2v4" fill="none" stroke="#234" stroke-width=".4"/>
+<text x="10" y="111">50 mm calibration line</text>
+</g></svg>

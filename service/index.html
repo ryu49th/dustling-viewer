@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dustling · Rear service study</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;padding:4vw 3vw;color:#f3f8fa;background:#0d1721;font:15px/1.5 system-ui}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}small,h3{color:#7ee0c6;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}h1{letter-spacing:-1.5px;font-size:clamp(28px,4vw,48px);margin:10px 0 15px}a{color:#86ead4}main{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:16px}article,aside{background:#152632;border:1px solid #324755;border-radius:18px;padding:18px}button,select{cursor:pointer;font:inherit;color:inherit;background:#253d50;padding:9px 13px;border:0;border-radius:9px}button.active{background:#86ead4;color:#12232f}#stage{height:clamp(330px,52vh,620px);position:relative;cursor:grab;touch-action:none}canvas{display:block}#warning{color:#ffc486;background:#352928;border-radius:10px;padding:13px;margin-bottom:18px}p{color:#b3c9d5}hr{border:0;border-top:1px solid #354b58;margin:21px 0}.eyes{display:flex;justify-content:space-evenly;margin:15px 0}.eyes b{display:grid;place-items:center;width:94px;aspect-ratio:1;background:#08121c;border-radius:50%;border:2px solid #345165;font-size:18px}#desc{min-height:3em}h3{margin:0 0 10px}#tools{display:flex;gap:7px;flex-wrap:wrap}select{width:100%}footer{margin:22px 0;color:#abbfcf}@media(max-width:840px){main{grid-template-columns:1fr}article{padding:10px}button{font-size:13px;padding:8px}#stage{height:360px}}
+</style>
+<header><small>Dustling &nbsp; / &nbsp; MG90S &nbsp; &nbsp; • &nbsp; &nbsp; Fit prototype</small><a href="../index.html">Original assembly ↗</a></header>
+<h1>Rear service bay</h1>
+<div id="warning"><strong>Unpowered fit study.</strong> Use the dummy pack only. The rear USB-C socket is a placeholder. Charging and protection hardware are unverified.</div>
+<main><article>
+<div id="tools"><button class="active">Rear view</button><button>Remove screws</button><button>Lift panel</button><button>Slide pack out</button></div>
+<div id="stage"></div>
+<div class="row"><button id="reset">Reset angle</button><button id="hide">Hide shell</button><button id="wire">Show leads</button></div>
+<p id="desc">Preparing the model…</p>
+</article>
+<aside><h3>Service sequence</h3><b id="title"></b><p id="step"></p>
+<hr><h3>Eye preview · simulated</h3>
+<div class="eyes"><b id="left"></b><b id="right"></b></div>
+<select id="state" aria-label="Simulated battery state"><option>Charging</option><option>Full</option><option>Paused</option><option>Fault</option><option>Gauge missing</option></select>
+<hr><h3>Fit notes</h3>
+<a href="cover.svg" target="_blank">Flap template · 1:1</a><br><a href="README.md">Electrical limits and fit checks</a>
+</aside></main>
+<footer id="results"></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="eyes.js"></script>
+<script>
+const $=id=>document.getElementById(id), T=THREE, stage=$('stage'),scene=new T.Scene(),cam=new T.OrthographicCamera(-60,60,50,-50,.1,800);
+const render=new T.WebGLRenderer({antialias:true,alpha:true});render.setPixelRatio(Math.min(devicePixelRatio,2));stage.append(render.domElement);
+scene.add(new T.HemisphereLight(0xffffff,0x94a4bb,.57));
+const sun=new T.DirectionalLight(0xfffdfa,.53);sun.position.set(-60,40,80);scene.add(sun);
+let yaw=.3,pitch=.23,scale=1,mode=0,hide=false,cables=false,drag=null;
+const focus=new T.Vector3(),meshes=[],wires=[];
+function resize(){
+ const w=stage.clientWidth,h=stage.clientHeight,r=Math.max(55*h/w,37)*scale;
+ Object.assign(cam,{top:r,bottom:-r,right:r*w/h,left:-r*w/h});cam.updateProjectionMatrix();render.setSize(w,h)
+}
+new ResizeObserver(resize).observe(stage);
+stage.onpointerdown=e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]};
+stage.onlostpointercapture=()=>drag=null;
+stage.onwheel=e=>{e.preventDefault();scale=Math.min(2,Math.max(.36,scale*Math.exp(e.deltaY*.001)));resize()};
+$('reset').onclick=()=>{yaw=mode>=2?.91:.3;pitch=.23;scale=1;resize()};
+$('hide').onclick=()=>{hide=!hide;$('hide').textContent=hide?'Show shell':'Hide shell'};
+$('wire').onclick=()=>{cables=!cables;$('wire').textContent=cables?'Hide leads':'Show leads'};
+const directions=[
+ ['01   /   Open fabric flap','The silver socket is the proposed rear charge input. The switch is in the middle. Fabric is omitted to show the access opening.'],
+ ['02   /   Release the panel','Two M1.6 × 8 screws enter from behind. Driver access was checked with a 3 mm diameter shaft.'],
+ ['03   /   Disconnect mock leads','The panel carries the switch and charge board. The pull assumes detached leads. Check finger access on the unpowered mockup.'],
+ ['04   /   Withdraw the gauge','Pull the yellow dummy straight back. Check it clears the guides without force. The shoulder brackets stay in place.']];
+function choose(i){
+ mode=i;[...$('tools').children].forEach((b,j)=>b.classList.toggle('active',i===j));
+ [$('title').textContent,$('step').textContent]=directions[i];$('wire').disabled=i>=2;
+ $('wire').style.opacity=i>=2?.35:1;$('reset').click()
+}
+[...$('tools').children].forEach((b,i)=>b.onclick=()=>choose(i));
+function eyes(){
+ const n=$('state').selectedIndex,f=batteryFace({soc:n===1?100:62,plugged:true,full:n===1,charging:n===0,fault:n===3,fresh:n!==4});
+ $('left').textContent=f.value;$('right').textContent=f.label;$('right').style.fontSize='15px';$('left').style.color=$('right').style.color=f.color
+}
+$('state').onchange=eyes;eyes();
+const palette={'Service plate':0x27af9a,'Charge PCB':0x12876f,'Power switch':0xf58968,'Charge USB-C':0xdbe4f3,'Electronics tray':0x7185ac,'Battery 2S':0xffbe4a,'Chest shell':0x809fb7,'Touch pad back':0xcd8052,'Balance socket':0xffefc7,'Power components':0x293c4d,'Monitor components':0x293c4d};
+fetch('service.json').then(r=>r.json()).then(data=>{
+ for(const p of data.parts){
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p.v.map(x=>x/100),3));geo.setIndex(p.f);
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:palette[p.name]||(p.group==='screws'?0xf5edd8:0x445972),flatShading:true,roughness:.65}));
+  m.name=p.name;m.userData.group=p.group;meshes.push(m);scene.add(m)
+ }
+ data.cables.forEach((c,i)=>{
+ const g=new T.BufferGeometry().setFromPoints(c.points.map(v=>new T.Vector3(...v)));
+ const line=new T.Line(g,new T.LineBasicMaterial({color:[0xffd37d,0xff7357,0x82fff4][i],depthTest:false}));line.renderOrder=4;wires.push(line);scene.add(line)
+ });
+ $('desc').textContent='Drag to rotate · Scroll to zoom · Select a part to identify it.';
+ $('results').textContent=data.routes+' modeled routes · '+data.poses.toLocaleString()+' poses · Lead overlay shows the three service paths only. Connector insertion and wire slack need bench checks.';
+ choose([1,2,3].includes(Number(location.hash.slice(1)))?Number(location.hash.slice(1)):0);document.body.dataset.ready='true'
+}).catch(e=>{$('desc').textContent=e.message});
+stage.onclick=e=>{
+ const b=stage.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},cam);
+ const hit=ray.intersectObjects(meshes.filter(m=>m.visible))[0];if(hit)$('desc').textContent=hit.object.name
+};
+function frame(){
+ requestAnimationFrame(frame);focus.set(mode===3?-28:mode===2?-19:-6,0,11);
+ cam.up.set(0,0,1);cam.position.set(-200*Math.cos(yaw)*Math.cos(pitch),200*Math.sin(yaw)*Math.cos(pitch),200*Math.sin(pitch)).add(focus);cam.lookAt(focus);
+ for(const m of meshes){
+ const g=m.userData.group;m.visible=!(hide&&['Chest shell','Touch pad back'].includes(m.name))&&!(g==='screws'&&mode>=2);
+ const x=g==='screws'&&mode===1?-15:g==='panel'&&mode>=2?-44:g==='pack'&&mode===3?-39:0;
+ m.position.x+=(x-m.position.x)*(m.userData.seated?.15:1);
+ m.position.z+=((mode===3&&g==='panel'?27:0)-m.position.z)*(m.userData.seated?.15:1);m.userData.seated=true
+ }
+ wires.forEach(m=>m.visible=cables&&mode<2);render.render(scene,cam)
+}
+resize();frame()
+</script></html>
